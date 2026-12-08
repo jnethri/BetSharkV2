@@ -1,0 +1,45 @@
+<script lang="ts">
+	import { Chart, Button } from 'flowbite-svelte';
+	import { comparison, type PanelEntry } from '../state/comparison.svelte';
+	import { panelChartOptions, PANEL_COLORS } from '../chartOptions';
+	import { DEFAULT_HEADSHOT } from '../constants';
+
+	let { entry, index }: { entry: PanelEntry; index: number } = $props();
+
+	const color = $derived(PANEL_COLORS[index % PANEL_COLORS.length]);
+	const options = $derived(
+		panelChartOptions(
+			entry.player.fullName,
+			comparison.panelSeries(entry),
+			comparison.yAxisMax,
+			color
+		)
+	);
+</script>
+
+<div
+	class="flex w-full min-w-72 shrink-0 flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3"
+>
+	<div class="flex items-center justify-between gap-2">
+		<div class="flex min-w-0 items-center gap-2">
+			<span class="h-3 w-3 shrink-0 rounded-full" style:background-color={color}></span>
+			<img
+				src={entry.player.headshot ?? DEFAULT_HEADSHOT}
+				alt="{entry.player.fullName} headshot"
+				class="h-8 w-8 rounded-full object-cover"
+			/>
+			<div class="min-w-0">
+				<p class="truncate font-semibold">{entry.player.fullName}</p>
+				<p class="truncate text-xs text-gray-500">
+					{entry.player.position || '—'} • Last {entry.statLines.slice(-5).length} games
+				</p>
+			</div>
+		</div>
+		<Button size="sm" color="alternative" onclick={() => comparison.remove(index)}>Remove</Button>
+	</div>
+	{#if entry.statLines.length === 0}
+		<p class="py-8 text-center text-sm text-gray-500">Loading game logs…</p>
+	{:else}
+		<Chart {options} />
+	{/if}
+</div>
