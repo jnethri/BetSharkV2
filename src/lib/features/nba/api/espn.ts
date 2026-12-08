@@ -114,6 +114,12 @@ function currentYear(): number {
 	return new Date().getFullYear();
 }
 
+/** ESPN's `displayWeight` may already carry the unit (e.g. "224 lbs"); the
+ *  UI adds its own suffix, so strip it here to avoid "224 lbs lbs". */
+function weightPounds(display: string | undefined): string {
+	return (display ?? '').replace(/\s*lbs\.?/i, '').trim();
+}
+
 function totalSalary(player: RawAthlete, fromYear: number): number {
 	return (player.contracts ?? []).reduce((sum, contract) => {
 		return (contract.season?.year ?? 0) >= fromYear ? sum + (contract.salary ?? 0) : sum;
@@ -153,7 +159,7 @@ export function fetchRoster(teamId: number): Promise<NBAPlayer[]> {
 				fullName: athlete.fullName ?? `${athlete.firstName ?? ''} ${athlete.lastName ?? ''}`.trim(),
 				position: athlete.position?.displayName ?? '',
 				height: athlete.displayHeight ?? '',
-				weight: athlete.displayWeight ?? '',
+				weight: weightPounds(athlete.displayWeight),
 				headshot: athlete.headshot?.href ?? null,
 				salary: totalSalary(athlete, year)
 			}))
