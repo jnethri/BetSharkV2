@@ -2,8 +2,9 @@
 
 A sports betting research tool for comparing NBA players' recent game logs
 side by side. Browse teams, open a roster, click players into up to four
-comparison panels, and chart their last 5 games by any stat — separately or
-combined in one chart.
+comparison panels, and chart their last N games by any stat — the window is
+adjustable from 1 to 20 games with the ◀ ▶ stepper — separately or combined
+in one chart.
 
 Built with SvelteKit (Svelte 5 runes), TypeScript, Tailwind CSS,
 flowbite-svelte, and ApexCharts. Data comes from ESPN's public sports APIs.
@@ -51,9 +52,9 @@ src/
 
 - **No magic indices:** ESPN gamelog values are resolved through the response's
   `labels` array (e.g. `PTS`, `3PT`), never by hardcoded array position.
-- **Derived charts:** the comparison store holds only players/stat/view; all
-  series and axis scales are `$derived`, so panels and the combined chart
-  cannot drift out of sync.
+- **Derived charts:** the comparison store holds only players/stat/view/game
+  window; all series and axis scales are `$derived`, so panels and the
+  combined chart cannot drift out of sync.
 - **Adding a stat** = one entry in `stats.ts`. **Adding a sport** = a new
   `features/<sport>` folder following the NBA layout, then flip `available`
   in `sportsConfig.ts`.

@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { Modal, Button, Dropdown, DropdownItem, Chart } from 'flowbite-svelte';
-	import { ChevronDownOutline } from 'flowbite-svelte-icons';
+	import {
+		ChevronDownOutline,
+		ChevronLeftOutline,
+		ChevronRightOutline
+	} from 'flowbite-svelte-icons';
 	import { comparison } from '../state/comparison.svelte';
 	import { NBA_STAT_OPTIONS } from '../stats';
 	import { combinedChartOptions } from '../chartOptions';
@@ -22,6 +26,30 @@
 		>
 			{comparison.combinedView ? 'Switch to Separate Charts' : 'Switch to Combined Chart'}
 		</Button>
+
+		<div
+			class="inline-flex items-center overflow-hidden rounded-lg border border-gray-300 bg-white"
+		>
+			<button
+				class="px-2.5 py-2 text-gray-700 transition enabled:hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+				disabled={!comparison.canCollapseGames}
+				onclick={() => comparison.collapseGames()}
+				aria-label="Chart fewer games"
+			>
+				<ChevronLeftOutline class="h-4 w-4" />
+			</button>
+			<span class="whitespace-nowrap border-x border-gray-300 px-3 py-2 text-sm font-medium">
+				Last {comparison.gamesShown} game{comparison.gamesShown === 1 ? '' : 's'}
+			</span>
+			<button
+				class="px-2.5 py-2 text-gray-700 transition enabled:hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+				disabled={!comparison.canExpandGames}
+				onclick={() => comparison.expandGames()}
+				aria-label="Chart more games"
+			>
+				<ChevronRightOutline class="h-4 w-4" />
+			</button>
+		</div>
 
 		<Button color="blue">
 			{currentStat.label}

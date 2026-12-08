@@ -7,6 +7,7 @@
 	let { entry, index }: { entry: PanelEntry; index: number } = $props();
 
 	const color = $derived(PANEL_COLORS[index % PANEL_COLORS.length]);
+	const shownGames = $derived(Math.min(comparison.gamesShown, entry.statLines.length));
 	const options = $derived(
 		panelChartOptions(
 			entry.player.fullName,
@@ -31,7 +32,10 @@
 			<div class="min-w-0">
 				<p class="truncate font-semibold">{entry.player.fullName}</p>
 				<p class="truncate text-xs text-gray-500">
-					{entry.player.position || '—'} • Last {entry.statLines.slice(-5).length} games
+					{entry.player.position || '—'}
+					{#if shownGames > 0}
+						• Last {shownGames} game{shownGames === 1 ? '' : 's'}
+					{/if}
 				</p>
 			</div>
 		</div>

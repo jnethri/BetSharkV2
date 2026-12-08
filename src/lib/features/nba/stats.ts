@@ -30,8 +30,10 @@ export const NBA_STAT_OPTIONS: readonly NBAStatOption[] = [
 	{ key: 'turnovers', label: 'Turnovers', value: (l) => l.turnovers }
 ];
 
-/** How many of a player's most recent games to chart. */
+/** Default number of a player's most recent games to chart. */
 export const RECENT_GAMES = 5;
+/** Upper bound for the adjustable games-shown window (keeps charts readable). */
+export const MAX_GAMES_SHOWN = 20;
 
 /** Convert a player's stat lines into chart points for one stat. */
 export function toStatPoints(

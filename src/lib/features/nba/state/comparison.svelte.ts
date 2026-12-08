@@ -1,6 +1,13 @@
 import type { StatPoint } from '$lib/shared/types/sport';
 import { fetchStatLines } from '../api/espn';
-import { NBA_STAT_OPTIONS, toStatPoints, type NBAStatKey, type NBAStatOption } from '../stats';
+import {
+	MAX_GAMES_SHOWN,
+	NBA_STAT_OPTIONS,
+	RECENT_GAMES,
+	toStatPoints,
+	type NBAStatKey,
+	type NBAStatOption
+} from '../stats';
 import type { NBAPlayer, NBAStatLine } from '../types/player';
 
 export const MAX_PANELS = 4;
@@ -25,16 +32,20 @@ class Comparison {
 	panels = $state<(PanelEntry | null)[]>(emptyPanels());
 	statKey = $state<NBAStatKey>('points');
 	combinedView = $state(false);
+	/** How many of each player's most recent games are charted (1..MAX_GAMES_SHOWN). */
+	gamesShown = $state(RECENT_GAMES);
 
 	count = $derived(this.panels.filter(Boolean).length);
 	isFull = $derived(this.count >= MAX_PANELS);
+	canCollapseGames = $derived(this.gamesShown > 1);
+	canExpandGames = $derived(this.gamesShown < MAX_GAMES_SHOWN);
 	selectedStat: NBAStatOption = $derived(
 		NBA_STAT_OPTIONS.find((s) => s.key === this.statKey) ?? NBA_STAT_OPTIONS[0]
 	);
 
 	/** Chart points for one panel's most recent games. */
 	panelSeries(entry: PanelEntry): StatPoint[] {
-		return toStatPoints(entry.statLines, this.selectedStat);
+		return toStatPoints(entry.statLines, this.selectedStat, this.gamesShown);
 	}
 
 	isSelected(playerId: number): boolean {
@@ -75,6 +86,14 @@ class Comparison {
 		this.combinedView = !this.combinedView;
 	}
 
+	collapseGames(): void {
+		this.gamesShown = Math.max(1, this.gamesShown - 1);
+	}
+
+	expandGames(): void {
+		this.gamesShown = Math.min(MAX_GAMES_SHOWN, this.gamesShown + 1);
+	}
+
 	/** Shared Y-axis maximum across all panels, rounded up to a multiple of 5. */
 	yAxisMax = $derived.by(() => {
 		let max = 0;
@@ -87,12 +106,12 @@ class Comparison {
 		return Math.max(10, Math.ceil(max / 5) * 5);
 	});
 
-	/** Union of recent game dates across panels, oldest first. */
+	/** Union of the shown games across panels, oldest first. */
 	combinedDates = $derived.by(() => {
 		const byDate = new Map<string, number>();
 		for (const panel of this.panels) {
 			if (!panel) continue;
-			for (const line of panel.statLines.slice(-5)) {
+			for (const line of panel.statLines.slice(-this.gamesShown)) {
 				byDate.set(line.date, line.timestamp);
 			}
 		}
@@ -105,7 +124,10 @@ class Comparison {
 			.filter((panel): panel is PanelEntry => panel !== null)
 			.map((panel) => {
 				const byDate = new Map(
-					toStatPoints(panel.statLines, this.selectedStat).map((point) => [point.x, point.y])
+					toStatPoints(panel.statLines, this.selectedStat, this.gamesShown).map((point) => [
+						point.x,
+						point.y
+					])
 				);
 				return {
 					name: panel.player.fullName,
