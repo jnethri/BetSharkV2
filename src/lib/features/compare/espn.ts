@@ -149,7 +149,11 @@ export function fetchTeams(sport: SportConfig): Promise<TeamSummary[]> {
 	});
 }
 
-/** A team's roster, sorted by remaining contract salary (highest first). */
+/**
+ * A team's roster, sorted by remaining contract salary (highest first).
+ * ESPN only ships contract data for NBA/NFL here; MLB/NHL salaries all come
+ * back 0, so those rosters effectively keep ESPN's own (alphabetical) order.
+ */
 export function fetchRoster(sport: SportConfig, teamId: number): Promise<Player[]> {
 	return cached(rosterCache, `${sport.id}:${teamId}`, async () => {
 		const data = await getJson<{ athletes?: RawRosterGroup[] }>(

@@ -13,6 +13,14 @@ export const mlbConfig: SportConfig = {
 	available: true,
 	path: 'baseball/mlb',
 	defaultHeadshot: '/default-headshot.svg',
+	// Pitchers' stats (IP, ER, ...) are a different game from hitters', so the
+	// roster renders them in their own section. Position Players is matched
+	// with a negative lookahead so any non-pitcher role (DH, benchUtility, ...)
+	// lands there first; the pitcher rule catches the rest.
+	positionGroups: [
+		{ label: 'Position Players', pattern: '^(?!.*pitcher)' },
+		{ label: 'Pitchers', pattern: 'pitcher' }
+	],
 	stats: [
 		{ key: 'hits', label: 'Hits', labels: ['H'] },
 		{ key: 'homeRuns', label: 'Home Runs', labels: ['HR'] },

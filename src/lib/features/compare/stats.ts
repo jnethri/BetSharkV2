@@ -23,3 +23,10 @@ export function toStatPoints(
 ): StatPoint[] {
 	return lines.slice(-games).map((line) => ({ x: line.date, y: statValueFor(line, stat) }));
 }
+
+/** Compact salary label for roster cards, e.g. 45000000 -> "$45.0M". */
+export function formatSalary(salary: number): string {
+	if (salary >= 1_000_000) return `$${(salary / 1_000_000).toFixed(1)}M`;
+	if (salary >= 1_000) return `$${Math.round(salary / 1000)}K`;
+	return `$${salary}`;
+}

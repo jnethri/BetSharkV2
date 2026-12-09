@@ -49,6 +49,16 @@ export interface StatDef {
 	labels: readonly string[];
 }
 
+/**
+ * A roster display section. `pattern` is a case-insensitive regex source
+ * matched against the player's ESPN position name; the FIRST group whose
+ * pattern matches claims the player.
+ */
+export interface PositionGroup {
+	label: string;
+	pattern: string;
+}
+
 /** Everything the generic compare engine needs to support one sport. */
 export interface SportConfig {
 	id: string;
@@ -59,6 +69,10 @@ export interface SportConfig {
 	available: boolean;
 	defaultHeadshot: string;
 	stats: readonly StatDef[];
+	/** Optional roster sections (e.g. splitting MLB pitchers out). */
+	positionGroups?: readonly PositionGroup[];
+	/** Label for players no `positionGroups` pattern claims. */
+	defaultGroupLabel?: string;
 }
 
 /** One point on a chart: game label on the x axis, stat value on the y axis. */

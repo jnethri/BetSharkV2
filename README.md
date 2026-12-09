@@ -72,6 +72,12 @@ src/
 - **Adding a stat** = one entry in that sport's `config.ts`.
 - **Adding a sport** = a new `features/<sport>/config.ts` with an ESPN path
   and stat list, then register it in `shared/utils/sportsConfig.ts`.
+- **Roster order:** most expensive contract first, with the salary shown on
+  the card. ESPN only publishes contract data for NBA/NFL; MLB/NHL rosters
+  fall back to ESPN's own order.
+- **Roster sections:** a config can define `positionGroups` to split the
+  roster (MLB shows Position Players and Pitchers separately — their stats
+  measure different games).
 - Per-bar value labels auto-hide once charts get dense (tooltips take over).
 
 ## Deploying
