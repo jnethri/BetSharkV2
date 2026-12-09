@@ -1,24 +1,29 @@
 <script lang="ts">
-	import { fetchRoster, type NBATeamSummary, type NBAPlayer } from '../api/espn';
-	import { comparison } from '../state/comparison.svelte';
-	import { DEFAULT_HEADSHOT } from '../constants';
+	import { fetchRoster } from '../espn';
+	import type { Comparison } from '../comparison.svelte';
+	import type { Player, SportConfig, TeamSummary } from '../types';
 
 	let {
+		sport,
 		team,
+		comparison,
 		onselect
 	}: {
-		team: NBATeamSummary;
-		onselect: (player: NBAPlayer) => void;
+		sport: SportConfig;
+		team: TeamSummary;
+		comparison: Comparison;
+		onselect: (player: Player) => void;
 	} = $props();
 
-	let players = $state<NBAPlayer[]>([]);
+	let players = $state<Player[]>([]);
 	let loading = $state(true);
 
 	$effect(() => {
 		const teamId = team.id;
+		// Reading `sport` inside the fetch call below also tracks league changes.
 		loading = true;
 		players = [];
-		fetchRoster(teamId).then((roster) => {
+		fetchRoster(sport, teamId).then((roster) => {
 			players = roster;
 			loading = false;
 		});
@@ -46,7 +51,7 @@
 					</span>
 				{/if}
 				<img
-					src={player.headshot ?? DEFAULT_HEADSHOT}
+					src={player.headshot ?? sport.defaultHeadshot}
 					alt="{player.fullName} headshot"
 					class="h-16 w-16 rounded-full object-cover"
 				/>

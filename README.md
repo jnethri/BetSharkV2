@@ -1,10 +1,10 @@
 # BetShark 🦈
 
-A sports betting research tool for comparing NBA players' recent game logs
-side by side. Browse teams, open a roster, click players into up to four
+A sports betting research tool for comparing players' recent game logs side
+by side. Browse teams, open a roster, click players into up to four
 comparison panels, and chart their last N games by any stat — the window is
 adjustable from 1 to 20 games with the ◀ ▶ stepper — separately or combined
-in one chart.
+in one chart. Available for NBA, NFL, MLB and NHL.
 
 Built with SvelteKit (Svelte 5 runes), TypeScript, Tailwind CSS,
 flowbite-svelte, and ApexCharts. Data comes from ESPN's public sports APIs.
@@ -28,36 +28,51 @@ npm run format     # prettier --write
 
 ## Architecture
 
+One generic comparison engine serves every sport; a sport is just a config
+object.
+
 ```
 src/
   routes/
-    +page.svelte                 # App shell: league picker, team/roster views, compare modal
+    +page.svelte                   # App shell: league picker, team/roster views, compare modal
   lib/
-    features/                    # One folder per sport
-      nba/
-        api/espn.ts              # Typed ESPN client: teams, rosters, gamelogs (+ in-session cache)
-        state/comparison.svelte.ts  # Comparison store (Svelte 5 runes); chart data is derived
-        stats.ts                 # Chartable stat registry (labels + value accessors)
-        chartOptions.ts          # ApexCharts option builders
-        components/              # TeamGrid, RosterGrid, PlayerPanel, CompareModal
-        types/player.ts          # Normalized NBA types
-      nfl/ mlb/                  # Placeholders — mirror features/nba to add a sport
+    features/
+      compare/                     # Generic engine used by every sport
+        espn.ts                    # Typed ESPN client: teams, rosters, gamelogs (+ in-session cache)
+        comparison.svelte.ts       # Per-sport comparison store (runes); chart data is derived
+        stats.ts                   # Stat lookup by ESPN label + last-N window helpers
+        chartOptions.ts            # ApexCharts option builders
+        components/                # TeamGrid, RosterGrid, PlayerPanel, CompareModal
+        types.ts                   # TeamSummary / Player / StatLine / StatDef / SportConfig
+      nba/ nfl/ mlb/ nhl/          # One config each: ESPN path + chartable stat definitions
     shared/
-      types/sport.ts             # SportFeature / StatOption / StatPoint
-      utils/sportsConfig.ts      # SPORTS registry used by the league picker
-      utils/cn.ts                # Tailwind class merge helper
+      utils/sportsConfig.ts        # SPORTS registry powering the league picker
+      utils/cn.ts                  # Tailwind class merge helper
 ```
+
+### How ESPN stats are parsed
+
+- Gamelog stat arrays are mapped through the response's own `labels` array
+  (`PTS`, `YDS`, `+/-`...), never by hardcoded array positions.
+- Labels vary by position (QB vs RB, pitcher vs hitter, skater vs goalie),
+  so each parsed game stores a sparse `values` map keyed by the codes that
+  player actually reports. A stat the player's position never reports renders
+  as a gap in the chart — never as a misleading zero.
+- When a label repeats in one player's gamelog (a QB reports passing `YDS`
+  and rushing `YDS`), the FIRST occurrence wins, which is the player's
+  primary category for their position. Per-sport semantics are documented in
+  each `features/<sport>/config.ts`.
 
 ### Conventions
 
-- **No magic indices:** ESPN gamelog values are resolved through the response's
-  `labels` array (e.g. `PTS`, `3PT`), never by hardcoded array position.
 - **Derived charts:** the comparison store holds only players/stat/view/game
   window; all series and axis scales are `$derived`, so panels and the
-  combined chart cannot drift out of sync.
-- **Adding a stat** = one entry in `stats.ts`. **Adding a sport** = a new
-  `features/<sport>` folder following the NBA layout, then flip `available`
-  in `sportsConfig.ts`.
+  combined chart cannot drift out of sync. Each sport gets its own store —
+  panels never mix leagues.
+- **Adding a stat** = one entry in that sport's `config.ts`.
+- **Adding a sport** = a new `features/<sport>/config.ts` with an ESPN path
+  and stat list, then register it in `shared/utils/sportsConfig.ts`.
+- Per-bar value labels auto-hide once charts get dense (tooltips take over).
 
 ## Deploying
 
@@ -69,9 +84,13 @@ docker build -t betshark .
 docker run -p 8080:80 betshark   # http://localhost:8080
 ```
 
+ESPN's site API has no CORS support, so the app fetches same-origin
+`/espn/*` paths; Vite (dev/preview) and nginx (Docker) proxy them — keep
+`vite.config.ts` and `nginx.conf` in sync.
+
 ## Notes
 
 - `.env` is gitignored; copy `.env.example` if you ever need client env vars.
   VITE\_\* vars ship in the client bundle — never put real secrets there.
 - ESPN's APIs are unofficial and can change; the parsing boundary is isolated
-  in `features/nba/api/espn.ts` to keep that pain contained.
+  in `features/compare/espn.ts` to keep that pain contained.

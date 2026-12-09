@@ -5,16 +5,17 @@
 		ChevronLeftOutline,
 		ChevronRightOutline
 	} from 'flowbite-svelte-icons';
-	import { comparison } from '../state/comparison.svelte';
-	import { NBA_STAT_OPTIONS } from '../stats';
+	import type { Comparison } from '../comparison.svelte';
 	import { combinedChartOptions } from '../chartOptions';
 	import PlayerPanel from './PlayerPanel.svelte';
 
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	let { comparison, open = $bindable(false) }: { comparison: Comparison; open?: boolean } =
+		$props();
 
+	const sport = $derived(comparison.sport);
 	const currentStat = $derived(comparison.selectedStat);
 	const combinedOptions = $derived(
-		combinedChartOptions(comparison.combinedSeries, comparison.combinedDates, comparison.yAxisMax)
+		combinedChartOptions(comparison.combinedSeries, comparison.combinedDates, comparison.yAxisRange)
 	);
 </script>
 
@@ -52,11 +53,11 @@
 		</div>
 
 		<Button color="blue">
-			{currentStat.label}
+			{currentStat?.label ?? 'Stat'}
 			<ChevronDownOutline class="ms-2 h-4 w-4" />
 		</Button>
 		<Dropdown>
-			{#each NBA_STAT_OPTIONS as stat (stat.key)}
+			{#each sport.stats as stat (stat.key)}
 				<DropdownItem onclick={() => comparison.setStat(stat.key)}>{stat.label}</DropdownItem>
 			{/each}
 		</Dropdown>
@@ -76,7 +77,7 @@
 		<div class="flex flex-wrap gap-3">
 			{#each comparison.panels as entry, i (i)}
 				{#if entry}
-					<PlayerPanel {entry} index={i} />
+					<PlayerPanel {entry} index={i} {comparison} />
 				{/if}
 			{/each}
 		</div>

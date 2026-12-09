@@ -1,12 +1,10 @@
-import type { SportFeature } from '../types/sport';
-import { nbaStatOptions } from '$lib/features/nba';
-import { nflStatOptions } from '$lib/features/nfl';
-import { mlbStatOptions } from '$lib/features/mlb';
+import type { SportConfig } from '$lib/features/compare/types';
+import { nbaConfig } from '$lib/features/nba/config';
+import { nflConfig } from '$lib/features/nfl/config';
+import { mlbConfig } from '$lib/features/mlb/config';
+import { nhlConfig } from '$lib/features/nhl/config';
 
-/** Registry of sports shown in the league picker. Flip `available` once a
- *  sport's data layer (like features/nba/api/espn.ts) is implemented. */
-export const SPORTS: readonly SportFeature[] = [
-	{ id: 'nba', name: 'NBA', available: true, statOptions: nbaStatOptions },
-	{ id: 'nfl', name: 'NFL', available: false, statOptions: nflStatOptions },
-	{ id: 'mlb', name: 'MLB', available: false, statOptions: mlbStatOptions }
-];
+/** Registry powering the league picker. Each sport is just a config object
+ *  (ESPN path + stat definitions) for the generic features/compare engine;
+ *  flip `available` to false to gray one out. */
+export const SPORTS: readonly SportConfig[] = [nbaConfig, nflConfig, mlbConfig, nhlConfig];

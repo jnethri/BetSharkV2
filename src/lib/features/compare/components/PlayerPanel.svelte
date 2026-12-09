@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { Chart, Button } from 'flowbite-svelte';
-	import { comparison, type PanelEntry } from '../state/comparison.svelte';
+	import type { Comparison, PanelEntry } from '../comparison.svelte';
 	import { panelChartOptions, PANEL_COLORS } from '../chartOptions';
-	import { DEFAULT_HEADSHOT } from '../constants';
 
-	let { entry, index }: { entry: PanelEntry; index: number } = $props();
+	let {
+		entry,
+		index,
+		comparison
+	}: {
+		entry: PanelEntry;
+		index: number;
+		comparison: Comparison;
+	} = $props();
 
 	const color = $derived(PANEL_COLORS[index % PANEL_COLORS.length]);
 	const shownGames = $derived(Math.min(comparison.gamesShown, entry.statLines.length));
@@ -12,7 +19,7 @@
 		panelChartOptions(
 			entry.player.fullName,
 			comparison.panelSeries(entry),
-			comparison.yAxisMax,
+			comparison.yAxisRange,
 			color
 		)
 	);
@@ -25,7 +32,7 @@
 		<div class="flex min-w-0 items-center gap-2">
 			<span class="h-3 w-3 shrink-0 rounded-full" style:background-color={color}></span>
 			<img
-				src={entry.player.headshot ?? DEFAULT_HEADSHOT}
+				src={entry.player.headshot ?? comparison.sport.defaultHeadshot}
 				alt="{entry.player.fullName} headshot"
 				class="h-8 w-8 rounded-full object-cover"
 			/>

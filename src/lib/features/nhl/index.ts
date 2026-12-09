@@ -1,0 +1,1 @@
+export { nhlConfig } from './config';

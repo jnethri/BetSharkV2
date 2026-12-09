@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { SPORTS } from '$lib/shared/utils/sportsConfig';
-	import TeamGrid from '$lib/features/nba/components/TeamGrid.svelte';
-	import RosterGrid from '$lib/features/nba/components/RosterGrid.svelte';
-	import CompareModal from '$lib/features/nba/components/CompareModal.svelte';
-	import { comparison, MAX_PANELS } from '$lib/features/nba/state/comparison.svelte';
-	import type { NBATeamSummary } from '$lib/features/nba/api/espn';
+	import TeamGrid from '$lib/features/compare/components/TeamGrid.svelte';
+	import RosterGrid from '$lib/features/compare/components/RosterGrid.svelte';
+	import CompareModal from '$lib/features/compare/components/CompareModal.svelte';
+	import { getComparison, MAX_PANELS } from '$lib/features/compare/comparison.svelte';
+	import type { TeamSummary } from '$lib/features/compare/types';
 
 	let sportId = $state('nba');
-	let selectedTeam = $state<NBATeamSummary | null>(null);
+	let selectedTeam = $state<TeamSummary | null>(null);
 	let showModal = $state(false);
 
 	const sport = $derived(SPORTS.find((s) => s.id === sportId) ?? SPORTS[0]);
+	// One comparison store per sport, so panels never mix leagues.
+	const comparison = $derived(getComparison(sport));
 </script>
 
 <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-4 py-3 text-white">
@@ -20,7 +22,11 @@
 	<div class="flex items-center gap-3">
 		<label class="flex items-center gap-2 text-sm">
 			League
-			<select bind:value={sportId} class="rounded-md bg-white px-2 py-1.5 text-black">
+			<select
+				bind:value={sportId}
+				onchange={() => (selectedTeam = null)}
+				class="rounded-md bg-white px-2 py-1.5 text-black"
+			>
 				{#each SPORTS as option (option.id)}
 					<option value={option.id} disabled={!option.available}>
 						{option.name}{option.available ? '' : ' (soon)'}
@@ -48,12 +54,17 @@
 				← Back to Teams
 			</button>
 		</div>
-		<RosterGrid team={selectedTeam} onselect={(player) => comparison.add(player)} />
+		<RosterGrid
+			{sport}
+			team={selectedTeam}
+			{comparison}
+			onselect={(player) => comparison.add(player)}
+		/>
 	{:else}
-		<TeamGrid onselect={(team) => (selectedTeam = team)} />
+		<TeamGrid {sport} onselect={(team) => (selectedTeam = team)} />
 	{/if}
 {:else}
 	<p class="p-8 text-center text-gray-500">{sport.name} support is coming soon.</p>
 {/if}
 
-<CompareModal bind:open={showModal} />
+<CompareModal {comparison} bind:open={showModal} />

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { fetchTeams, type NBATeamSummary } from '../api/espn';
+	import { fetchTeams, type TeamSummary } from '../espn';
+	import type { SportConfig } from '../types';
 
-	let { onselect }: { onselect: (team: NBATeamSummary) => void } = $props();
+	let { sport, onselect }: { sport: SportConfig; onselect: (team: TeamSummary) => void } = $props();
 
-	let teams = $state<NBATeamSummary[]>([]);
+	let teams = $state<TeamSummary[]>([]);
 	let loading = $state(true);
 	let query = $state('');
 
@@ -12,9 +12,15 @@
 		teams.filter((team) => team.name.toLowerCase().includes(query.toLowerCase()))
 	);
 
-	onMount(async () => {
-		teams = await fetchTeams();
-		loading = false;
+	$effect(() => {
+		// Reload (and show cached data instantly) when the league changes.
+		loading = true;
+		teams = [];
+		query = '';
+		fetchTeams(sport).then((result) => {
+			teams = result;
+			loading = false;
+		});
 	});
 </script>
 
@@ -22,7 +28,7 @@
 	<input
 		type="search"
 		bind:value={query}
-		placeholder="Search for NBA teams..."
+		placeholder="Search for {sport.name} teams..."
 		class="w-full rounded-lg border border-gray-300 bg-white p-2.5 text-center shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
 	/>
 </div>
