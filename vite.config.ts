@@ -2,8 +2,9 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 // ESPN's site API sends no CORS headers, so the app only ever fetches
-// same-origin paths under /espn/*; Vite (dev/preview) and nginx (Docker)
-// forward them to ESPN. Keep these two targets in sync with nginx.conf.
+// same-origin paths under /espn/*; Vite (dev/preview), nginx (Docker) and
+// Vercel (vercel.json rewrites) forward them to ESPN. Keep these two
+// targets in sync with nginx.conf and vercel.json.
 export default defineConfig({
 	plugins: [sveltekit()],
 	server: {

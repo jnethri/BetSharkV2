@@ -1,0 +1,20 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": null,
+	"buildCommand": "npm run build",
+	"outputDirectory": "build",
+	"rewrites": [
+		{
+			"source": "/espn/site/:path*",
+			"destination": "https://site.api.espn.com/:path*"
+		},
+		{
+			"source": "/espn/common/:path*",
+			"destination": "https://site.web.api.espn.com/:path*"
+		},
+		{
+			"source": "/((?!espn/).*)",
+			"destination": "/index.html"
+		}
+	]
+}

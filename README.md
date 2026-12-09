@@ -78,6 +78,21 @@ src/
 
 The site builds to a static SPA (`@sveltejs/adapter-static`).
 
+**Vercel** — `vercel.json` pins the settings the framework preset can't
+guess: output directory `build/` and the ESPN/SPA routing as rewrites:
+
+```bash
+npm install -g vercel
+vercel --prod
+```
+
+Or connect the GitHub repo in the Vercel dashboard; the committed
+`vercel.json` is picked up automatically. (If the dashboard has its own
+"Output Directory"/"Framework Preset" values set, they override the file —
+clear them or set Output Directory to `build`.)
+
+**Docker (nginx)** —
+
 ```bash
 npm run build      # emits build/
 docker build -t betshark .
@@ -85,8 +100,8 @@ docker run -p 8080:80 betshark   # http://localhost:8080
 ```
 
 ESPN's site API has no CORS support, so the app fetches same-origin
-`/espn/*` paths; Vite (dev/preview) and nginx (Docker) proxy them — keep
-`vite.config.ts` and `nginx.conf` in sync.
+`/espn/*` paths; Vite (dev/preview), nginx (Docker) and Vercel
+(`vercel.json` rewrites) proxy them — keep all three in sync.
 
 ## Notes
 
