@@ -6,6 +6,39 @@ export interface TeamSummary {
 	logo: string;
 }
 
+/** Venue information reported by ESPN. Unknown is not treated as home or away. */
+export type HomeAway = 'home' | 'away' | 'unknown';
+
+/** One completed team game, normalized from ESPN's schedule endpoint. */
+export interface TeamGame {
+	gameId: string;
+	/** Unix ms of the game date, for chronological sorting. */
+	timestamp: number;
+	opponentId: number;
+	opponent: string;
+	homeAway: HomeAway;
+	teamScore: number;
+	opponentScore: number;
+	/** Neutral-site games are not used for home/away split adjustments. */
+	neutralSite: boolean;
+}
+
+/** A scheduled game shown as context, never as a completed-game input. */
+export interface UpcomingGame {
+	gameId: string;
+	timestamp: number;
+	opponentId: number;
+	opponent: string;
+	homeAway: HomeAway;
+	venue: string;
+	neutralSite: boolean;
+}
+
+export interface TeamSchedule {
+	completed: TeamGame[];
+	upcoming: UpcomingGame[];
+}
+
 /** Player from a team roster, normalized for display. */
 export interface Player {
 	id: number;
@@ -35,7 +68,9 @@ export interface StatLine {
 	timestamp: number;
 	gameId: string;
 	opponent: string;
-	homeAway: 'home' | 'away';
+	homeAway: HomeAway;
+	/** True when the game was played at a neutral site. */
+	neutralSite?: boolean;
 	values: Record<string, number>;
 }
 

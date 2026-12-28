@@ -8,6 +8,9 @@ export interface PanelEntry {
 	player: Player;
 	/** Full season stat lines, oldest first. */
 	statLines: StatLine[];
+	loading: boolean;
+	/** A retryable message, or an empty string when the request succeeded. */
+	error: string;
 }
 
 function emptyPanels(): (PanelEntry | null)[] {
@@ -29,6 +32,11 @@ export class Comparison {
 	combinedView = $state(false);
 	/** How many of each player's most recent games are charted (1..MAX_GAMES_SHOWN). */
 	gamesShown = $state(RECENT_GAMES);
+
+	// Request IDs are deliberately not reactive. They only guard async work;
+	// removing, replacing, or clearing a panel invalidates its pending request.
+	private panelRequests = Array.from({ length: MAX_PANELS }, () => 0);
+	private requestSequence = 0;
 
 	constructor(sport: SportConfig) {
 		this.sport = sport;
@@ -52,6 +60,36 @@ export class Comparison {
 		return this.panels.some((panel) => panel?.player.id === playerId);
 	}
 
+	private async loadPanel(index: number, player: Player): Promise<void> {
+		const request = ++this.requestSequence;
+		this.panelRequests[index] = request;
+
+		const entry = this.panels[index];
+		if (entry) {
+			entry.loading = true;
+			entry.error = '';
+		}
+
+		try {
+			const statLines = await fetchStatLines(this.sport, player.id);
+			if (this.panelRequests[index] !== request) return;
+			const current = this.panels[index];
+			if (current?.player.id !== player.id) return;
+			current.statLines = statLines;
+			current.loading = false;
+			current.error = '';
+		} catch (error) {
+			// A late failure must not overwrite a newer request or remove the
+			// player from the comparison. Keep the selected panel retryable.
+			if (this.panelRequests[index] !== request) return;
+			const current = this.panels[index];
+			if (current?.player.id !== player.id) return;
+			current.loading = false;
+			current.error = 'Game logs couldn’t be loaded. Please try again.';
+			console.error(`Failed to load game logs for ${player.fullName}`, error);
+		}
+	}
+
 	async add(player: Player): Promise<void> {
 		if (this.isSelected(player.id) || this.isFull) return;
 		const index = this.panels.findIndex((panel) => panel === null);
@@ -59,22 +97,26 @@ export class Comparison {
 
 		// Reserve the panel synchronously (with empty data) so rapid clicks
 		// can't claim the same slot before the fetch settles.
-		this.panels[index] = { player, statLines: [] };
-		try {
-			const statLines = await fetchStatLines(this.sport, player.id);
-			const reserved = this.panels[index];
-			if (reserved?.player.id === player.id) reserved.statLines = statLines;
-		} catch (error) {
-			console.error(`Failed to load game logs for ${player.fullName}`, error);
-			this.remove(index);
-		}
+		this.panels[index] = { player, statLines: [], loading: true, error: '' };
+		await this.loadPanel(index, player);
+	}
+
+	async retry(index: number): Promise<void> {
+		const entry = this.panels[index];
+		if (!entry) return;
+		await this.loadPanel(index, entry.player);
 	}
 
 	remove(index: number): void {
+		// Invalidate the request before clearing the slot so a late response
+		// cannot populate a different player that takes this panel later.
+		this.panelRequests[index] = ++this.requestSequence;
 		this.panels[index] = null;
 	}
 
 	clear(): void {
+		this.requestSequence += 1;
+		this.panelRequests = Array.from({ length: MAX_PANELS }, () => this.requestSequence);
 		this.panels = emptyPanels();
 	}
 
